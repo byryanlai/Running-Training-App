@@ -376,10 +376,20 @@ const IV_LONG=[
   {k:'fartlek',min1:120,f:1.02,rec:{t:'1 min easy jog',sec:60},min:5,max:12},
   {k:'2000',rep:2,f:1.07,rec:{t:'3 min jog',sec:180},min:2,max:6}
 ];
+const fmLabel=fm=>fm.rep*1000+'m';
+function lastRep(k){let b=null;for(const r of S.runs)if(r.fmt===k&&r.rep>0&&(!b||r.date>b.date))b=r;return b}
+function repFmt(f){
+  if(!f||f.type!=='intervals')return null;
+  const s=f.planned&&findSession(f.planned);
+  if(s&&s.type==='intervals'){const fm=intervalPlan(s,null).fm;return fm.rep?fm:null}
+  if(f.fmt){const fm=[...IV_SHORT,...IV_LONG].find(x=>x.k===f.fmt&&x.rep);return fm||null}
+  return null;
+}
 const PYR=[[200,400,600,400,200],[400,800,1200,800,400],[400,800,1200,1600,1200,800,400]];
 function intervalPlan(s,p5){
   const goal=S.settings.goal.distance,longG=goal==='half'||goal==='marathon',L=longG?IV_LONG:IV_SHORT;
-  const fm=L[((s.var||0)%L.length+L.length)%L.length];
+  // benchmark format (first in the list) every other session, so progress compares like with like; the rest rotate in between
+  const v=Math.max(0,s.var||0),fm=v%2===0?L[0]:L[1+Math.floor(v/2)%(L.length-1)];
   const base=p5||300,rp=base*fm.f,jog=base*1.45,easy=base*1.28;
   const wu=s.km<5?1.5:s.km<7?2:2.5,R=Math.max(1.5,s.km-wu);
   const recKm=r=>r.km!=null?r.km:r.sec/jog,recSec=r=>r.sec!=null?r.sec:r.km*jog;
@@ -403,7 +413,7 @@ function intervalPlan(s,p5){
   return {fm,txt,wu,est:wu*easy+reps*fm.rep*rp+(reps-1)*recSec(fm.rec),pace:rp};
 }
 function sessExtra(s,p5){
-  if(s.type==='intervals'){const ip=intervalPlan(s,p5);return `${ip.fm.track?'Track session. ':''}Warm up about ${km1(ip.wu*.6)} km easy first and cool down ${km1(ip.wu*.4)} km after.`}
+  if(s.type==='intervals'){const ip=intervalPlan(s,p5),lr=ip.fm.rep&&lastRep(ip.fm.k);return `${ip.fm.track?'Track session. ':''}Warm up about ${km1(ip.wu*.6)} km easy first and cool down ${km1(ip.wu*.4)} km after.${lr?` Last ${fmLabel(ip.fm)} reps: ${fmtT(lr.rep)} average (${fmtDay(lr.date)}).`:''}`}
   if(s.type==='tempo')return 'Warm up and cool down with the easy km either side.';
   return '';
 }
@@ -451,7 +461,7 @@ const note=t=>`<div class="note">${ICON}<div>${t}</div></div>`;
 function newForm(planned){
   const t=today();let type='easy';
   if(planned){const s=findSession(planned);if(s){type=s.type==='trial'?'race':s.type}}
-  return {date:t,type,km:'',time:'',effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
+  return {date:t,type,km:'',time:'',rep:'',effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
 }
 function findSession(id){const P=computePlan();for(const w of P.weeks)for(const s of w.sessions)if(s.id===id)return s;return null}
 function sessionsOn(date){const P=computePlan(),ws=mondayOf(date),w=P.weeks.find(x=>x.ws===ws);return w?w.sessions.filter(s=>!s.dropped&&s.date===date&&!runFor(s)):[]}
@@ -522,6 +532,7 @@ function vLog(){
   h+=`<div class="grid2"><label class="f">Distance (km)<input class="lg" inputmode="decimal" data-f="km" value="${esc(f.km)}" placeholder="7.0"></label><label class="f">Time<input class="lg" inputmode="numeric" data-f="time" data-time="1" pattern="[0-9:]*" value="${esc(f.time)}" placeholder="mm:ss"></label></div>`;
   h+=`<div class="soft" style="padding:12px 14px"><div class="row"><div class="sub" style="font-size:14px">Avg pace</div><div class="t1" id="pace">${livePace(f)}</div></div></div>`;
   h+=`<div class="stack s8"><div class="row sub"><span>Effort</span><span>${f.effort?f.effort+' · '+effortLabel(f.effort):'1 easy · 10 max'}</span></div><div class="eff">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${f.effort===n?'on':''}" data-a="fEff" data-v="${n}" aria-label="Effort ${n}">${n}</button>`).join('')}</div></div>`;
+  {const fm=repFmt(f);if(fm)h+=`<label class="f">Average time per ${fmLabel(fm)} rep (optional)<input inputmode="numeric" data-f="rep" data-time="1" pattern="[0-9:]*" value="${esc(f.rep)}" placeholder="mm:ss"><span class="small">Saved so the app can compare your ${fmLabel(fm)} sessions over time.</span></label>`}
   h+=`<label class="f">Notes (optional)<input data-f="notes" value="${esc(f.notes)}" placeholder="e.g. legs heavy after gym"></label>`;
   h+=`<div class="card" style="gap:8px;padding:12px 14px"><div class="eyebrow">This run is</div><select data-f="planned"><option value="">Unscheduled</option>${opts.map(s=>`<option value="${s.id}" ${f.planned===s.id?'selected':''}>${fmtDate(s.date)} · ${sessTitle(s)}</option>`).join('')}</select><div class="small">Unscheduled runs still count towards your weekly km and fitness.</div></div>`;
   if(f.err)h+=`<div class="err">${f.err}</div>`;
@@ -530,7 +541,7 @@ function vLog(){
   const recent=[...S.runs].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,12);
   if(recent.length){
     h+=`<div class="stack s8"><h2>Recent runs</h2><div class="list">`;
-    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)} · ${fmtT(r.sec)} · ${fmtPace(r.sec/r.km)}${r.effort?' · effort '+r.effort:''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
+    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)} · ${fmtT(r.sec)} · ${fmtPace(r.sec/r.km)}${r.effort?' · effort '+r.effort:''}${r.rep&&r.fmt?' · '+r.fmt+'m reps '+fmtT(r.rep):''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
     h+='</div></div>';
   }
   return h+'</div>';
@@ -765,7 +776,9 @@ const A={
     if(!(km>0)||km>200){f.err='Enter the distance in km, e.g. 7.0';return render()}
     if(!sec){f.err='Enter the time as mm:ss or h:mm:ss';return render()}
     if(!okPace(sec/km)){f.err=`${km1(km)} km in ${fmtT(sec)} is ${fmtPace(sec/km)}, which looks wrong. Check the distance and time.`;return render()}
-    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};
+    const fm=repFmt(f);let rep=null;
+    if(fm&&String(f.rep||'').trim()){rep=parseT(f.rep);if(!rep||rep/fm.rep<PACE_MIN||rep/fm.rep>540){f.err=`Check the rep time: ${fmLabel(fm)} in ${rep?fmtT(rep):f.rep} doesn’t look right.`;return render()}}
+    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};if(rep){r.rep=rep;r.fmt=fm.k}
     if(f.editing){const i=S.runs.findIndex(x=>x.id===f.editing);if(i>=0)S.runs[i]=r;else S.runs.push(r)}else S.runs.push(r);
     ui.swap=null;
     if(!r.planned&&!f.editing){
@@ -777,7 +790,7 @@ const A={
   },
   swapYes:()=>go(()=>{const r=S.runs.find(x=>x.id===ui.swap.rid);if(r){r.planned=ui.swap.sid;save()}ui.swap=null;ui.msg='Done. That session now counts as completed.'}),
   swapNo:()=>go(()=>{ui.swap=null}),
-  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:fmtT(r.sec),effort:r.effort||null,notes:r.notes||'',planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
+  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:fmtT(r.sec),effort:r.effort||null,notes:r.notes||'',rep:r.rep?fmtT(r.rep):'',fmt:r.fmt||null,planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
   cancelEdit:()=>go(()=>{ui.form=newForm();ui.msg=null}),
   delRun:v=>{if(ui.confirm!==v){ui.confirm=v;return render()}S.runs=S.runs.filter(r=>r.id!==v);ui.confirm=null;save();render()},
   pDist:v=>{ui.progDist=v;render()},

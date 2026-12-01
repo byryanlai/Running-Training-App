@@ -5,7 +5,8 @@ Live app: https://byryanlai.github.io/Running-Training-App/ (hosted on GitHub Pa
 Version numbers: MAJOR.MINOR.PATCH. New features bump MINOR, fixes bump PATCH. The current version shows in Settings.
 
 ## 1.4.0 — 1 Dec 2026
-- Interval sessions now rotate between formats week to week: 800s with a 2 min jog, 400s with a 200m jog, 1000s with a 400m jog, 1-minute fartlek (any route) and a pyramid. Half and marathon goals rotate 1000s, 1600s, 2-minute fartlek and 2000s. Each shows the time per rep and a warm-up and cool-down.
+- Interval sessions vary: every other session is a benchmark (800s with a 2 min jog; 1000s for half and marathon goals), so you can compare like with like. In between, the app rotates 400s with a 200m jog, 1000s with a 400m jog, 1-minute fartlek (any route) and a pyramid (half and marathon: 1600s, 2-minute fartlek, 2000s). Each shows the time per rep and a warm-up and cool-down.
+- When you log a 400s, 800s, 1000s, 1600s or 2000s session, you can add your average rep time. The next session of that kind shows it, e.g. "Last 800m reps: 3:52 average".
 - Est. time for intervals and tempo now includes the warm-up, cool-down and recoveries.
 - Compact week: the same weekly km in 3 runs (hard session, easy run, long run) instead of 4, so progression carries on. Set it for every week under Plan › Week format, or for one week in Adjust week. Compact weeks stop at 30 km so single runs don't get too long. Not available in Light mode, which is already 3 runs.
 - Adjust week no longer drops runs; weeks you'd cut to 3 or 2 runs become compact weeks. Moving sessions and shifting run days work as before.
