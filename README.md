@@ -9,7 +9,8 @@
 - Goals for 5k, 10k, half or full marathon, with an optional race date
 - Adapts the plan to what you actually run: missed runs are dropped, low weeks repeat or step back, and recovery weeks and tapers are built in
 - Four modes: Light, Relaxed, Medium, Fast
-- Reschedule sessions, cut a week to 3 or 2 runs, or shift run days by one day
+- Varied interval sessions (400s, 800s, 1000s, fartlek, pyramids)
+- Compact weeks (same km in 3 runs), reschedule sessions, or shift run days by one day
 - Log, edit and delete runs, including unscheduled ones
 - Predicted times and trend for every distance, plus best times
 
