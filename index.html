@@ -11,12 +11,14 @@
 <title>Run Plan</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#fff;--card:#fff;--ink:#111;--txt:#333;--mut:#5E5E5E;--line:#E2E2DE;--line2:#EEEEEA;--soft:#F5F5F3;--acc:#C2410C;--accsoft:#FFF4ED;--onink:#fff;--onacc:#fff;color-scheme:light}
-html.dk{--bg:#121314;--card:#1B1C1E;--ink:#F1F1EE;--txt:#D4D4D0;--mut:#A2A29E;--line:#323336;--line2:#26272A;--soft:#1E1F21;--acc:#F0844A;--accsoft:#2B1E16;--onink:#121314;--onacc:#121314;color-scheme:dark}
+:root{--glass:rgba(255,255,255,.72);--glassline:rgba(0,0,0,.08);--bub:rgba(17,17,17,.075);--bubdrag:rgba(255,255,255,.6);--hi:rgba(255,255,255,.8);--bg:#fff;--card:#fff;--ink:#111;--txt:#333;--mut:#5E5E5E;--line:#E2E2DE;--line2:#EEEEEA;--soft:#F5F5F3;--acc:#C2410C;--accsoft:#FFF4ED;--onink:#fff;--onacc:#fff;color-scheme:light}
+html.dk{--glass:rgba(36,37,40,.62);--glassline:rgba(255,255,255,.11);--bub:rgba(255,255,255,.13);--bubdrag:rgba(255,255,255,.2);--hi:rgba(255,255,255,.14);--bg:#121314;--card:#1B1C1E;--ink:#F1F1EE;--txt:#D4D4D0;--mut:#A2A29E;--line:#323336;--line2:#26272A;--soft:#1E1F21;--acc:#F0844A;--accsoft:#2B1E16;--onink:#121314;--onacc:#121314;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg)}
 body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-#app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(100px + env(safe-area-inset-bottom))}
+#app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(112px + env(safe-area-inset-bottom))}
+#app.enter{animation:pageIn .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes pageIn{from{opacity:0;transform:translateX(var(--dx,0px));filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em}
 h2{margin:0;font-size:15px;font-weight:600}
 p{margin:0}
@@ -88,12 +90,18 @@ textarea{height:140px;padding:10px;font-size:12px;font-family:ui-monospace,monos
 .phase div span{display:block;font-size:12px;color:var(--mut);margin-top:4px}
 .phase div.on span{color:var(--ink);font-weight:600}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.steps i{height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--ink)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-nav.tabs button{height:48px;border:none;background:none;font:inherit;font-size:13px;color:var(--mut);cursor:pointer}
-nav.tabs button.on{color:var(--ink);font-weight:700}
+nav.tabs{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;padding:0 16px;pointer-events:none}
+nav.tabs[hidden]{display:none}
+.glass{pointer-events:auto;position:relative;max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glassline);box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 var(--hi);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.glass button{position:relative;z-index:1;height:48px;border:none;background:none;font:inherit;font-size:13px;color:var(--mut);cursor:pointer;transition:color .25s,transform .25s}
+.glass button.on{color:var(--ink);font-weight:700}
+.bubble{position:absolute;z-index:0;top:5px;left:5px;height:48px;width:calc((100% - 10px)/4);border-radius:24px;background:var(--bub);box-shadow:inset 0 1px 0 var(--hi);transform:translateX(var(--x,0px));transition:transform .5s cubic-bezier(.3,1.4,.5,1),background .3s,box-shadow .3s;will-change:transform;pointer-events:none}
+.glass.drag .bubble{transition:transform .12s ease-out,background .2s,box-shadow .2s;transform:translateX(var(--x,0px)) scale(1.16,1.12);background:var(--bubdrag);box-shadow:inset 0 0 0 1px var(--glassline),inset 0 1px 1px var(--hi),0 8px 22px rgba(0,0,0,.2)}
+.glass.drag button.near{transform:scale(1.08);color:var(--ink)}
+.glass.instant .bubble{transition:none}
+@media (prefers-reduced-motion:reduce){.bubble,.glass.drag .bubble{transition:none}#app.enter{animation:none}}
 .err{color:var(--acc);font-size:13px}
-.upd{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;max-width:456px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--onink);border-radius:14px;padding:10px 10px 10px 16px;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;max-width:456px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--onink);border-radius:14px;padding:10px 10px 10px 16px;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .upd[hidden]{display:none}
 .upd .btn{width:auto;background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .pill{min-height:32px;padding:0 12px;border:none;border-radius:16px;background:var(--accsoft);color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -104,15 +112,16 @@ svg text{font-family:Inter,system-ui,sans-serif}
 <body>
 <div id="app"></div>
 <div id="upd" class="upd" hidden><span id="updtxt">New version available</span><button class="btn sm" data-a="doUpdate">Update</button></div>
-<nav class="tabs" id="tabs" hidden><div>
-<button data-a="tab" data-v="today">Today</button>
-<button data-a="tab" data-v="log">Log</button>
-<button data-a="tab" data-v="progress">Progress</button>
-<button data-a="tab" data-v="plan">Plan</button>
+<nav class="tabs" id="tabs" hidden><div class="glass" id="glass" role="tablist">
+<span class="bubble" id="bubble" aria-hidden="true"></span>
+<button data-t="today" role="tab">Today</button>
+<button data-t="log" role="tab">Log</button>
+<button data-t="progress" role="tab">Progress</button>
+<button data-t="plan" role="tab">Plan</button>
 </div></nav>
 <script>
 /* ---------- storage ---------- */
-const KEY='runplan.v1',APP_VERSION='1.3.1',THEME_KEY='runplan.theme';
+const KEY='runplan.v1',APP_VERSION='1.4.0',THEME_KEY='runplan.theme';
 function blank(){return {settings:null,runs:[],history:[],bests:{},overrides:{}}}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return Object.assign(blank(),JSON.parse(t))}catch(e){}return blank()}
 let S=load();
@@ -135,6 +144,8 @@ function sanitize(){
   const g=S.settings.goal;if(g&&g.target&&!okPace(g.target/DIST[g.distance]))FIXES.push(`Your target (${fmtT(g.target)}) looks wrong. <button class="link" data-a="view" data-v="goal">Edit goal</button>`);
   if(!(S.settings.weeklyKm>0)&&S.history&&S.history.length){S.settings.weeklyKm=Math.round(mean(S.history.map(h=>+h.km||0)))}
   if(S.history&&S.history.length)S.history=[];
+  // 1.4.0: "cut to 3 or 2 runs" is replaced by compact weeks (same km in 3 runs)
+  for(const ws in S.overrides||{}){const o=S.overrides[ws];if(o&&o.count){if(o.count<4&&MODES[S.settings.mode].runs===4)o.compact=true;delete o.count}}
 }
 function adopt(d){try{const x=JSON.parse(d.json);if(x&&Array.isArray(x.runs)){S=Object.assign(blank(),x);sanitize();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return true}}catch(e){}return false}
 function refreshSync(){const el=document.getElementById('sync');if(el)el.textContent=syncText()}
@@ -260,6 +271,10 @@ function phaseInfo(i,nWeeks){
   const base=Math.max(2,Math.round(.3*(nWeeks-taper-3)));
   return {name:i<base?'Base':'Build',trial:i%6===5};
 }
+const COMPACT_MAX=30;
+function canCompact(){return MODES[S.settings.mode].runs===4}
+function isCompact(ov){ov=ov||{};return canCompact()&&(ov.compact!=null?ov.compact:!!S.settings.compact)}
+function dayLabels(compact){return MODES[S.settings.mode].runs===3?['Mon Wed Fri','Tue Thu Sat']:compact?['Mon Wed Sat','Tue Thu Sun']:['Mon Wed Fri Sat','Tue Thu Sat Sun']}
 function sessionsFor(w,ov){
   const st=S.settings,mode=MODES[st.mode],goal=st.goal.distance;
   ov=ov||S.overrides[w.ws]||{};
@@ -270,25 +285,25 @@ function sessionsFor(w,ov){
     tpl=[{type:'easy',dw:1,km:Math.max(3,Math.round(w.full*.25*2)/2)},{type:'easy',dw:3,km:3,note:'+ 4×100m strides'},{type:'race',date:rd,km:DIST[goal]}];
     tpl.forEach(s=>{if(s.dw!=null)s.dw=(s.dw+shift)%7});
   }else{
+    const compact=isCompact(ov);
     tpl=mode.runs===3
       ?[{type:w.idx%2?'tempo':'intervals',dw:1},{type:'easy',dw:3},{type:'long',dw:5}]
+      :compact
+      ?[{type:w.idx%2?'tempo':'intervals',dw:1},{type:'easy',dw:3},{type:'long',dw:6}]
       :[{type:'intervals',dw:1},{type:'tempo',dw:3},{type:'easy',dw:5},{type:'long',dw:6}];
     tpl.forEach(s=>s.dw=(s.dw+shift)%7);
     if(w.trial){const h=tpl.find(s=>s.type==='tempo')||tpl.find(s=>HARD(s.type));h.type='trial'}
+    const iv=tpl.find(s=>s.type==='intervals');if(iv)iv.var=tpl.length===3?Math.floor(w.idx/2):w.idx;
     const WT={long:1.6,tempo:1,intervals:.9,easy:1,trial:1};
+    const full=compact?Math.min(w.full,COMPACT_MAX):w.full;
     const tot=tpl.reduce((a,s)=>a+WT[s.type],0);
-    tpl.forEach(s=>{let k=w.full*WT[s.type]/tot;if(s.type==='long')k=Math.min(k,MAXLONG[goal],w.full*.45);if(s.type==='trial')k=Math.max(7,k);s.km=Math.max(MINKM[s.type],Math.round(k*2)/2)});
+    let spare=0;
+    tpl.forEach(s=>{let k=full*WT[s.type]/tot;if(s.type==='long'){const c=Math.min(k,MAXLONG[goal],full*.45);spare=k-c;k=c}if(s.type==='trial')k=Math.max(7,k);s.km=k});
+    // compact: the long run's capped km go to the other runs, so the week keeps its total
+    if(compact&&spare>0){const o=tpl.filter(s=>s.type!=='long'&&s.type!=='trial'),ot=o.reduce((a,s)=>a+WT[s.type],0);o.forEach(s=>s.km+=spare*WT[s.type]/ot)}
+    tpl.forEach(s=>s.km=Math.max(MINKM[s.type],Math.round(s.km*2)/2));
   }
   const cnt={};tpl.forEach(s=>{cnt[s.type]=(cnt[s.type]||0)+1;s.id=w.ws+':'+s.type+':'+cnt[s.type]});
-  // dropping
-  const count=clamp(ov.count||tpl.length,2,tpl.length);
-  if(count<tpl.length&&w.phase!=='Race'){
-    const order=[];tpl.filter(s=>s.type==='easy').forEach(s=>order.push(s));
-    const hards=tpl.filter(s=>s.type==='intervals'||s.type==='tempo');
-    if(hards.length>1)order.push(w.idx%2?hards.find(s=>s.type==='intervals'):hards.find(s=>s.type==='tempo'));
-    else if(hards.length===1&&tpl.some(s=>s.type==='trial'))order.push(hards[0]);
-    order.slice(0,tpl.length-count).forEach(s=>s.dropped=true);
-  }
   const moves=ov.moves||{};
   tpl.forEach(s=>{if(!s.date)s.date=dateOfDow(w.ws,moves[s.id]!=null?moves[s.id]:s.dw);else if(moves[s.id]!=null)s.date=dateOfDow(w.ws,moves[s.id]);s.moved=moves[s.id]!=null&&moves[s.id]!==s.dw});
   tpl.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
@@ -327,6 +342,8 @@ function computePlan(){
     const w={ws,idx:i,full,recovery,phase:ph.name,trial:ph.trial,lows,reason};
     if(recovery&&ws>=cur)w.reason='Recovery week: lighter on purpose so your body absorbs the training.';
     w.sessions=sessionsFor(w);
+    w.compact=ph.name!=='Race'&&isCompact(S.overrides[ws]);
+    if(w.compact&&full>COMPACT_MAX+.5&&ws>=cur)w.reason=`Compact weeks stop at ${COMPACT_MAX} km so single runs don’t get too long. Switch to 4 runs to keep building (plan: ${km1(full)} km).`;
     w.target=w.sessions.filter(s=>!s.dropped).reduce((a,s)=>a+s.km,0);
     w.evalTarget=w.sessions.filter(s=>!s.dropped&&s.date>=st.startDate).reduce((a,s)=>a+s.km,0);
     w.actual=weekKm(ws);
@@ -345,13 +362,75 @@ function paceFor(type,p5,goal){
   if(!p5)return null;
   return {easy:[p5*1.25,p5*1.32],long:[p5*1.27],tempo:[p5*1.08],intervals:[p5*.98],trial:[p5],race:[predict(goal,p5*5)/DIST[goal]]}[type];
 }
+/* interval formats: rotate week to week. f = rep pace as a share of 5k pace; rec = recovery between reps */
+const IV_SHORT=[
+  {k:'800',rep:.8,f:.98,rec:{t:'2 min jog',sec:120},min:3,max:10,track:true},
+  {k:'400',rep:.4,f:.95,rec:{t:'200m jog',km:.2},min:5,max:16,track:true},
+  {k:'1000',rep:1,f:1,rec:{t:'400m jog',km:.4},min:3,max:8,track:true},
+  {k:'fartlek',min1:60,f:.97,rec:{t:'1 min easy jog',sec:60},min:6,max:12},
+  {k:'pyramid',f:.98,track:true}
+];
+const IV_LONG=[
+  {k:'1000',rep:1,f:1.03,rec:{t:'400m jog',km:.4},min:4,max:10,track:true},
+  {k:'1600',rep:1.6,f:1.05,rec:{t:'2 min jog',sec:120},min:3,max:6,track:true},
+  {k:'fartlek',min1:120,f:1.02,rec:{t:'1 min easy jog',sec:60},min:5,max:12},
+  {k:'2000',rep:2,f:1.07,rec:{t:'3 min jog',sec:180},min:2,max:6}
+];
+const fmLabel=fm=>fm.rep*1000+'m';
+function lastRep(k){let b=null;for(const r of S.runs)if(r.fmt===k&&r.rep>0&&(!b||r.date>b.date))b=r;return b}
+function repFmt(f){
+  if(!f||f.type!=='intervals')return null;
+  const s=f.planned&&findSession(f.planned);
+  if(s&&s.type==='intervals'){const fm=intervalPlan(s,null).fm;return fm.rep?fm:null}
+  if(f.fmt){const fm=[...IV_SHORT,...IV_LONG].find(x=>x.k===f.fmt&&x.rep);return fm||null}
+  return null;
+}
+const PYR=[[200,400,600,400,200],[400,800,1200,800,400],[400,800,1200,1600,1200,800,400]];
+function intervalPlan(s,p5){
+  const goal=S.settings.goal.distance,longG=goal==='half'||goal==='marathon',L=longG?IV_LONG:IV_SHORT;
+  // benchmark format (first in the list) every other session, so progress compares like with like; the rest rotate in between
+  const v=Math.max(0,s.var||0),fm=v%2===0?L[0]:L[1+Math.floor(v/2)%(L.length-1)];
+  const base=p5||300,rp=base*fm.f,jog=base*1.45,easy=base*1.28;
+  const wu=s.km<5?1.5:s.km<7?2:2.5,R=Math.max(1.5,s.km-wu);
+  const recKm=r=>r.km!=null?r.km:r.sec/jog,recSec=r=>r.sec!=null?r.sec:r.km*jog;
+  let reps,work=[],txt;
+  const pz=p5?fmtPace(rp):'hard (effort 8)';
+  if(fm.k==='pyramid'){
+    let set=PYR[0];for(const p of PYR){const w=p.reduce((a,x)=>a+x,0)/1000;if(w*1.5<=R)set=p}
+    work=set.map(m=>m/1000);
+    txt=`Pyramid ${set.join('-')}m @ ${pz} · jog half the distance between`;
+    const rec=work.slice(0,-1).map(x=>x/2);
+    return {fm,txt,wu,est:wu*easy+work.reduce((a,x)=>a+x*rp,0)+rec.reduce((a,x)=>a+x*jog,0),pace:rp};
+  }
+  if(fm.min1){
+    const cyc=fm.min1/rp+recKm(fm.rec);reps=clamp(Math.round(R/cyc),fm.min,fm.max);
+    txt=`${reps}×${fm.min1/60} min hard · ${fm.rec.t} · ${p5?'aim ~'+fmtPace(rp):'effort 8'} · any route`;
+    return {fm,txt,wu,est:wu*easy+reps*fm.min1+(reps-1)*recSec(fm.rec),pace:rp};
+  }
+  reps=clamp(Math.round((R+recKm(fm.rec))/(fm.rep+recKm(fm.rec))),fm.min,fm.max);
+  const each=p5?` (${fmtT(fm.rep*rp)} each)`:'';
+  txt=`${reps}×${fm.rep*1000}m @ ${pz}${each} · ${fm.rec.t}`;
+  return {fm,txt,wu,est:wu*easy+reps*fm.rep*rp+(reps-1)*recSec(fm.rec),pace:rp};
+}
+function sessExtra(s,p5){
+  if(s.type==='intervals'){const ip=intervalPlan(s,p5),lr=ip.fm.rep&&lastRep(ip.fm.k);return `${ip.fm.track?'Track session. ':''}Warm up about ${km1(ip.wu*.6)} km easy first and cool down ${km1(ip.wu*.4)} km after.${lr?` Last ${fmLabel(ip.fm)} reps: ${fmtT(lr.rep)} average (${fmtDay(lr.date)}).`:''}`}
+  if(s.type==='tempo')return 'Warm up and cool down with the easy km either side.';
+  return '';
+}
+function estSec(s,p5){
+  const P=paceFor(s.type,p5,S.settings.goal.distance);if(!P)return null;
+  if(s.type==='intervals')return intervalPlan(s,p5).est;
+  if(s.type==='tempo'){const tk=tempoKm(s);return tk*P[0]+(s.km-tk)*p5*1.28}
+  return s.km*P[0];
+}
+const tempoKm=s=>clamp(Math.round(s.km*.45),2,S.settings.goal.distance==='marathon'?12:8);
 function detail(s,p5){
   const goal=S.settings.goal.distance,P=paceFor(s.type,p5,goal);
   switch(s.type){
     case 'easy':return (P?`Easy @ ${fmtPace(P[0]).replace('/km','')}–${fmtPace(P[1])}`:'Easy, conversational pace')+(s.note?' '+s.note:'');
     case 'long':return (P?`Easy @ ~${fmtPace(P[0])}`:'Easy, steady effort')+((goal==='half'||goal==='marathon')?' · last 2 km steady':'');
-    case 'tempo':{const tk=clamp(Math.round(s.km*.45),2,goal==='marathon'?12:8);return `${tk} km @ ${P?fmtPace(P[0]):'comfortably hard (effort 7)'} · rest easy`}
-    case 'intervals':{const rep=(goal==='half'||goal==='marathon')?1000:800,reps=clamp(Math.round((s.km-3.5)/(rep===800?1.2:1.4)),4,10);return `${reps}×${rep}m @ ${P?fmtPace(P[0]):'hard (effort 8)'} · ${rep/2}m jog · track`}
+    case 'tempo':return `${tempoKm(s)} km @ ${P?fmtPace(P[0]):'comfortably hard (effort 7)'} · rest easy`;
+    case 'intervals':return intervalPlan(s,p5).txt;
     case 'trial':return '5k flat out · 2 km warm-up, 1 km cool-down';
     case 'race':return `Goal race: ${DL[goal]} in ${fmtT(S.settings.goal.target)}`;
   }
@@ -372,7 +451,7 @@ function etaText(pred,T){
 }
 
 /* ---------- UI state ---------- */
-const ui={tab:'today',view:null,step:1,progDist:null,form:null,swap:null,confirm:null,msg:null,draft:null,adj:null};
+const ui={anim:0,tab:'today',view:null,step:1,progDist:null,form:null,swap:null,confirm:null,msg:null,draft:null,adj:null};
 const $app=document.getElementById('app'),$tabs=document.getElementById('tabs');
 const ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>';
 const GEAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -382,7 +461,7 @@ const note=t=>`<div class="note">${ICON}<div>${t}</div></div>`;
 function newForm(planned){
   const t=today();let type='easy';
   if(planned){const s=findSession(planned);if(s){type=s.type==='trial'?'race':s.type}}
-  return {date:t,type,km:'',time:'',effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
+  return {date:t,type,km:'',time:'',rep:'',effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
 }
 function findSession(id){const P=computePlan();for(const w of P.weeks)for(const s of w.sessions)if(s.id===id)return s;return null}
 function sessionsOn(date){const P=computePlan(),ws=mondayOf(date),w=P.weeks.find(x=>x.ws===ws);return w?w.sessions.filter(s=>!s.dropped&&s.date===date&&!runFor(s)):[]}
@@ -404,8 +483,9 @@ function vToday(){
   if(todays.length){
     for(const s of todays){
       const r=runFor(s),P1=paceFor(s.type,p5,gk);
-      h+=`<div class="card"><div class="row c"><div class="eyebrow acc">Today's session</div>${[1,3,5].includes(dow(t))?'<div class="small">Gym day</div>':''}</div><div class="stack s4"><div style="font-size:22px;font-weight:700">${sessTitle(s)}</div><div class="txt">${esc(detail(s,p5))}</div></div>`;
-      if(P1&&!r)h+=`<div class="grid3"><div><div class="small">Target pace</div><div class="t1">${fmtPace(P1[0])}</div></div><div><div class="small">Est. time</div><div class="t1">${fmtT(s.km*(P1[0]))}</div></div><div><div class="small">Effort</div><div class="t1">${{easy:'3–4',long:'4–5',tempo:'7',intervals:'8',trial:'9–10',race:'10'}[s.type]}</div></div></div>`;
+      const ex=sessExtra(s,p5),tp=s.type==='intervals'&&p5?intervalPlan(s,p5).pace:P1&&P1[0];
+      h+=`<div class="card"><div class="row c"><div class="eyebrow acc">Today's session</div>${[1,3,5].includes(dow(t))?'<div class="small">Gym day</div>':''}</div><div class="stack s4"><div style="font-size:22px;font-weight:700">${sessTitle(s)}</div><div class="txt">${esc(detail(s,p5))}</div>${ex&&!r?`<div class="small">${esc(ex)}</div>`:''}</div>`;
+      if(P1&&!r)h+=`<div class="grid3"><div><div class="small">${s.type==='intervals'||s.type==='tempo'?'Fast pace':'Target pace'}</div><div class="t1">${fmtPace(tp)}</div></div><div><div class="small">Est. time</div><div class="t1">${fmtT(estSec(s,p5))}</div></div><div><div class="small">Effort</div><div class="t1">${{easy:'3–4',long:'4–5',tempo:'7',intervals:'8',trial:'9–10',race:'10'}[s.type]}</div></div></div>`;
       h+=r?`<div class="txt"><b>Done:</b> ${km1(r.km)} km in ${fmtT(r.sec)} (${fmtPace(r.sec/r.km)}), effort ${r.effort||'–'}</div>`:`<button class="btn" data-a="logSession" data-v="${s.id}">Log this run</button>`;
       h+='</div>';
     }
@@ -452,6 +532,7 @@ function vLog(){
   h+=`<div class="grid2"><label class="f">Distance (km)<input class="lg" inputmode="decimal" data-f="km" value="${esc(f.km)}" placeholder="7.0"></label><label class="f">Time<input class="lg" inputmode="numeric" data-f="time" data-time="1" pattern="[0-9:]*" value="${esc(f.time)}" placeholder="mm:ss"></label></div>`;
   h+=`<div class="soft" style="padding:12px 14px"><div class="row"><div class="sub" style="font-size:14px">Avg pace</div><div class="t1" id="pace">${livePace(f)}</div></div></div>`;
   h+=`<div class="stack s8"><div class="row sub"><span>Effort</span><span>${f.effort?f.effort+' · '+effortLabel(f.effort):'1 easy · 10 max'}</span></div><div class="eff">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${f.effort===n?'on':''}" data-a="fEff" data-v="${n}" aria-label="Effort ${n}">${n}</button>`).join('')}</div></div>`;
+  {const fm=repFmt(f);if(fm)h+=`<label class="f">Average time per ${fmLabel(fm)} rep (optional)<input inputmode="numeric" data-f="rep" data-time="1" pattern="[0-9:]*" value="${esc(f.rep)}" placeholder="mm:ss"><span class="small">Saved so the app can compare your ${fmLabel(fm)} sessions over time.</span></label>`}
   h+=`<label class="f">Notes (optional)<input data-f="notes" value="${esc(f.notes)}" placeholder="e.g. legs heavy after gym"></label>`;
   h+=`<div class="card" style="gap:8px;padding:12px 14px"><div class="eyebrow">This run is</div><select data-f="planned"><option value="">Unscheduled</option>${opts.map(s=>`<option value="${s.id}" ${f.planned===s.id?'selected':''}>${fmtDate(s.date)} · ${sessTitle(s)}</option>`).join('')}</select><div class="small">Unscheduled runs still count towards your weekly km and fitness.</div></div>`;
   if(f.err)h+=`<div class="err">${f.err}</div>`;
@@ -460,7 +541,7 @@ function vLog(){
   const recent=[...S.runs].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,12);
   if(recent.length){
     h+=`<div class="stack s8"><h2>Recent runs</h2><div class="list">`;
-    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)} · ${fmtT(r.sec)} · ${fmtPace(r.sec/r.km)}${r.effort?' · effort '+r.effort:''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
+    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)} · ${fmtT(r.sec)} · ${fmtPace(r.sec/r.km)}${r.effort?' · effort '+r.effort:''}${r.rep&&r.fmt?' · '+r.fmt+'m reps '+fmtT(r.rep):''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
     h+='</div></div>';
   }
   return h+'</div>';
@@ -535,7 +616,8 @@ function vPlan(){
   let h=`<div class="stack"><div class="row c"><h1>Plan</h1>${headTools()}</div>`;
   h+=`<div class="stack s8"><div class="row c"><div class="sub">${DL[st.goal.distance]} under ${fmtT(st.goal.target)} · ${st.goal.raceDate?'race '+fmtDate(st.goal.raceDate):'no race date'}</div><button class="link" data-a="view" data-v="goal">Edit goal</button></div>`;
   const phases=P.nWeeks?['Base','Build','Peak','Taper']:['Base','Build'],ci=phases.indexOf(w.phase==='Race'?'Taper':w.phase);
-  const dl=MODES[st.mode].runs===3?['Mon Wed Fri','Tue Thu Sat']:['Mon Wed Fri Sat','Tue Thu Sat Sun'];
+  const dl=dayLabels(isCompact());
+  if(canCompact())h+=`<div class="stack s4" style="margin-top:4px"><div class="small">Week format</div><div class="seg"><button class="${isCompact()?'':'on'}" data-a="setCompact" data-v="0">4 runs</button><button class="${isCompact()?'on':''}" data-a="setCompact" data-v="1">Compact · 3 runs</button></div><div class="small">Compact keeps the same weekly km in 3 runs (up to ${COMPACT_MAX} km).</div></div>`;
   h+=`<div class="stack s4" style="margin-top:4px"><div class="small">Run days</div><div class="seg">${dl.map((l,i)=>`<button class="${(st.shift||0)===i?'on':''}" data-a="setShift" data-v="${i}">${l}</button>`).join('')}</div></div>`;
   h+=`<div class="phase">${phases.map((p,i)=>`<div class="${i<ci?'past':i===ci?'on':''}"><i></i><span>${p}${i===ci?' · wk '+(w.idx+1):''}</span></div>`).join('')}</div></div>`;
   h+=`<div class="row c"><h2>This week</h2><div class="row c" style="gap:12px"><div class="sub">${km1(w.target)} km</div><button class="link" data-a="adjust">Adjust</button></div></div>`;
@@ -567,19 +649,17 @@ function sessList(w,p5,showDropped,adj){
 function vAdjust(){
   const P=computePlan(),a=ui.adj,w0=P.weeks.find(x=>x.ws===a.ws);
   if(!w0){ui.view=null;return vPlan()}
-  const w=Object.assign({},w0);w.sessions=sessionsFor(w,{count:a.count,moves:a.moves,shift:a.shift});
-  const full=w0.sessions.length,isLight=MODES[S.settings.mode].runs===3;
-  const kept=w.sessions.filter(s=>!s.dropped),km=kept.reduce((x,s)=>x+s.km,0),fullKm=sessionsFor(w,{moves:a.moves,shift:a.shift}).reduce((x,s)=>x+s.km,0);
+  const w=Object.assign({},w0);w.sessions=sessionsFor(w,{compact:a.compact,moves:a.moves,shift:a.shift});
+  const isLight=MODES[S.settings.mode].runs===3,cmp=isCompact({compact:a.compact});
+  const kept=w.sessions.filter(s=>!s.dropped),km=kept.reduce((x,s)=>x+s.km,0);
   let h=`<div class="stack"><div class="row c"><h1>Adjust week</h1><button class="link mut" data-a="closeView">Cancel</button></div>`;
   const nx=P.weeks.find(x=>x.ws===addDays(P.cur,7));
   if(nx)h+=`<div class="seg"><button class="${a.ws===P.cur?'on':''}" data-a="adjWeek" data-v="cur">This week</button><button class="${a.ws!==P.cur?'on':''}" data-a="adjWeek" data-v="next">Next week</button></div>`;
-  if(w.phase!=='Race'){
-    const counts=[];for(let n=full;n>=2;n--)counts.push(n);
-    h+=`<div class="stack s8"><h2>Runs this week</h2><div class="seg">${counts.map(n=>`<button class="${(a.count||full)===n?'on':''}" data-a="adjCount" data-v="${n}">${n}</button>`).join('')}</div>`;
-    const dropped=w.sessions.filter(s=>s.dropped);
-    h+=`<div class="soft" style="padding:10px 12px"><div class="txt">${dropped.length?`Drops ${dropped.map(s=>DAYS[dow(s.date)]+'’s '+TITLE[s.type].toLowerCase()).join(' and ')}. ${km1(fullKm)} → ${km1(km)} km. Nothing is squeezed into other days.`:`Full week: ${km1(km)} km${isLight?' (Light mode)':''}.`}</div></div></div>`;
+  if(w.phase!=='Race'&&!isLight){
+    h+=`<div class="stack s8"><h2>Week format</h2><div class="seg"><button class="${cmp?'':'on'}" data-a="adjCompact" data-v="0">4 runs</button><button class="${cmp?'on':''}" data-a="adjCompact" data-v="1">Compact · 3 runs</button></div>`;
+    h+=`<div class="soft" style="padding:10px 12px"><div class="txt">${cmp?`${km1(km)} km in 3 runs: ${kept.map(s=>DAYS[dow(s.date)]+' '+TITLE[s.type].toLowerCase()+' '+km1(s.km)).join(', ')}.${w0.full>COMPACT_MAX+.5?` Capped at ${COMPACT_MAX} km (plan: ${km1(w0.full)} km).`:' Same weekly km, so progression carries on.'}`:`${km1(km)} km in 4 runs.`}</div></div></div>`;
   }
-  {const dl=MODES[S.settings.mode].runs===3?['Mon Wed Fri','Tue Thu Sat']:['Mon Wed Fri Sat','Tue Thu Sat Sun'],sh=a.shift!=null?a.shift:(S.settings.shift||0);
+  {const dl=dayLabels(cmp),sh=a.shift!=null?a.shift:(S.settings.shift||0);
   h+=`<div class="stack s8"><h2>Run days this week</h2><div class="seg">${dl.map((l,i)=>`<button class="${sh===i?'on':''}" data-a="adjShift" data-v="${i}">${l}</button>`).join('')}</div></div>`;}
   h+=`<div class="stack s8"><div class="row"><h2>Move sessions</h2><div class="small">Arrows move a day</div></div>${sessList(w,estimate(today())?estimate(today())/5:null,true,true)}</div>`;
   warnings(kept).forEach(t=>h+=note(t));
@@ -661,13 +741,29 @@ function render(){
   $app.innerHTML=h;
   const showTabs=!!(S.settings&&S.settings.setupDone&&!ui.view&&!ui.redo);
   $tabs.hidden=!showTabs;
-  $tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.tab));
+  $tabs.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.t===ui.tab);b.setAttribute('aria-selected',b.dataset.t===ui.tab)});
+  if(showTabs)syncBubble();
+  if(ui.anim){$app.style.setProperty('--dx',ui.anim*18+'px');$app.classList.remove('enter');void $app.offsetWidth;$app.classList.add('enter');ui.anim=0}
 }
+/* tab bar: glass bubble you can tap or slide between tabs */
+const TABS=['today','log','progress','plan'],$glass=document.getElementById('glass'),$bub=document.getElementById('bubble');
+const tabW=()=>($glass.clientWidth-10)/4;
+let bubSet=false,drag=null;
+function placeBubble(x){$bub.style.setProperty('--x',x+'px')}
+function syncBubble(){if(drag)return;const w=tabW();if(!(w>0))return;if(!bubSet){$glass.classList.add('instant');placeBubble(TABS.indexOf(ui.tab)*w);void $glass.offsetWidth;$glass.classList.remove('instant');bubSet=true}else placeBubble(TABS.indexOf(ui.tab)*w)}
+function dragTo(cx){const w=tabW(),x=clamp(cx-drag.left-w/2,0,3*w);drag.x=x;placeBubble(x);const n=Math.round(x/w);$glass.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('near',i===n))}
+function endDrag(go_){if(!drag)return;const w=tabW(),n=clamp(Math.round(drag.x/w),0,3);$glass.classList.remove('drag');$glass.querySelectorAll('button.near').forEach(b=>b.classList.remove('near'));drag=null;if(go_&&TABS[n]!==ui.tab)A.tab(TABS[n]);else syncBubble()}
+$glass.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=$glass.getBoundingClientRect();drag={left:r.left+6,x:0};$glass.classList.add('drag');try{$glass.setPointerCapture(e.pointerId)}catch(err){}dragTo(e.clientX)});
+$glass.addEventListener('pointermove',e=>{if(drag)dragTo(e.clientX)});
+$glass.addEventListener('pointerup',()=>endDrag(true));
+$glass.addEventListener('pointercancel',()=>endDrag(false));
+$glass.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)A.tab(b.dataset.t)});
+window.addEventListener('resize',()=>{bubSet=false;syncBubble()});
 function go(fn){fn();render();if(typeof window.scrollTo==='function')window.scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 const A={
-  tab:v=>go(()=>{ui.tab=v;ui.msg=null;ui.confirm=null;if(v==='log'){ui.form=null;ui.swap=null}}),
+  tab:v=>go(()=>{const d=TABS.indexOf(v)-TABS.indexOf(ui.tab);ui.anim=d>0?1:d<0?-1:0;ui.tab=v;ui.msg=null;ui.confirm=null;if(v==='log'){ui.form=null;ui.swap=null}}),
   view:v=>go(()=>{ui.msg=null;ui.back=ui.view==='settings'&&v!=='settings'?'settings':null;if(v==='goal'){ui.draft=newDraft()}if(v==='bests')ui.draft={bests:bestsDraft(),err:null};ui.view=v}),
   closeView:()=>go(()=>{ui.view=ui.back||null;ui.back=null;ui.msg=null}),
   logSession:v=>go(()=>{ui.tab='log';ui.form=newForm(v);ui.swap=null;ui.msg=null}),
@@ -680,7 +776,9 @@ const A={
     if(!(km>0)||km>200){f.err='Enter the distance in km, e.g. 7.0';return render()}
     if(!sec){f.err='Enter the time as mm:ss or h:mm:ss';return render()}
     if(!okPace(sec/km)){f.err=`${km1(km)} km in ${fmtT(sec)} is ${fmtPace(sec/km)}, which looks wrong. Check the distance and time.`;return render()}
-    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};
+    const fm=repFmt(f);let rep=null;
+    if(fm&&String(f.rep||'').trim()){rep=parseT(f.rep);if(!rep||rep/fm.rep<PACE_MIN||rep/fm.rep>540){f.err=`Check the rep time: ${fmLabel(fm)} in ${rep?fmtT(rep):f.rep} doesn’t look right.`;return render()}}
+    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};if(rep){r.rep=rep;r.fmt=fm.k}
     if(f.editing){const i=S.runs.findIndex(x=>x.id===f.editing);if(i>=0)S.runs[i]=r;else S.runs.push(r)}else S.runs.push(r);
     ui.swap=null;
     if(!r.planned&&!f.editing){
@@ -692,21 +790,22 @@ const A={
   },
   swapYes:()=>go(()=>{const r=S.runs.find(x=>x.id===ui.swap.rid);if(r){r.planned=ui.swap.sid;save()}ui.swap=null;ui.msg='Done. That session now counts as completed.'}),
   swapNo:()=>go(()=>{ui.swap=null}),
-  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:fmtT(r.sec),effort:r.effort||null,notes:r.notes||'',planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
+  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:fmtT(r.sec),effort:r.effort||null,notes:r.notes||'',rep:r.rep?fmtT(r.rep):'',fmt:r.fmt||null,planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
   cancelEdit:()=>go(()=>{ui.form=newForm();ui.msg=null}),
   delRun:v=>{if(ui.confirm!==v){ui.confirm=v;return render()}S.runs=S.runs.filter(r=>r.id!==v);ui.confirm=null;save();render()},
   pDist:v=>{ui.progDist=v;render()},
   doUpdate:()=>{const v=ui.newVersion||Date.now();location.replace(location.pathname+'?v='+encodeURIComponent(v))},
   theme:v=>{try{localStorage.setItem(THEME_KEY,v)}catch(e){}applyTheme();render()},
   mode:v=>{S.settings.mode=v;save();render()},
-  adjust:v=>go(()=>{const cur=mondayOf(today()),ws=v==='next'?addDays(cur,7):cur,o=S.overrides[ws]||{};ui.adj={ws,count:o.count||null,shift:o.shift!=null?o.shift:null,moves:Object.assign({},o.moves||{})};ui.view='adjust'}),
-  adjWeek:v=>{const cur=mondayOf(today()),ws=v==='next'?addDays(cur,7):cur,o=S.overrides[ws]||{};ui.adj={ws,count:o.count||null,shift:o.shift!=null?o.shift:null,moves:Object.assign({},o.moves||{})};render()},
-  adjCount:v=>{ui.adj.count=+v;render()},
-  mv:v=>{const [id,dir]=v.split('|'),P=computePlan(),w=P.weeks.find(x=>x.ws===ui.adj.ws);const ss=sessionsFor(w,{count:ui.adj.count,moves:ui.adj.moves,shift:ui.adj.shift}),s=ss.find(x=>x.id===id);if(!s)return;const di=clamp((dow(s.date)+6)%7+(+dir),0,6),nd=(di+1)%7;ui.adj.moves[id]=nd;if(s.dw!=null&&nd===s.dw)delete ui.adj.moves[id];render()},
-  adjReset:()=>{ui.adj.count=null;ui.adj.moves={};ui.adj.shift=null;render()},
+  adjust:v=>go(()=>{const cur=mondayOf(today()),ws=v==='next'?addDays(cur,7):cur,o=S.overrides[ws]||{};ui.adj={ws,compact:o.compact!=null?o.compact:null,shift:o.shift!=null?o.shift:null,moves:Object.assign({},o.moves||{})};ui.view='adjust'}),
+  adjWeek:v=>{const cur=mondayOf(today()),ws=v==='next'?addDays(cur,7):cur,o=S.overrides[ws]||{};ui.adj={ws,compact:o.compact!=null?o.compact:null,shift:o.shift!=null?o.shift:null,moves:Object.assign({},o.moves||{})};render()},
+  adjCompact:v=>{const c=v==='1';ui.adj.compact=c===!!S.settings.compact?null:c;ui.adj.moves={};render()},
+  mv:v=>{const [id,dir]=v.split('|'),P=computePlan(),w=P.weeks.find(x=>x.ws===ui.adj.ws);const ss=sessionsFor(w,{compact:ui.adj.compact,moves:ui.adj.moves,shift:ui.adj.shift}),s=ss.find(x=>x.id===id);if(!s)return;const di=clamp((dow(s.date)+6)%7+(+dir),0,6),nd=(di+1)%7;ui.adj.moves[id]=nd;if(s.dw!=null&&nd===s.dw)delete ui.adj.moves[id];render()},
+  adjReset:()=>{ui.adj.compact=null;ui.adj.moves={};ui.adj.shift=null;render()},
   adjShift:v=>{ui.adj.shift=(+v===(S.settings.shift||0))?null:+v;ui.adj.moves={};render()},
   setShift:v=>{S.settings.shift=+v;save();render()},
-  adjApply:()=>go(()=>{const a=ui.adj,o={};if(a.count)o.count=a.count;if(a.shift!=null)o.shift=a.shift;if(Object.keys(a.moves).length)o.moves=a.moves;if(Object.keys(o).length)S.overrides[a.ws]=o;else delete S.overrides[a.ws];save();ui.view=null;ui.tab='plan'}),
+  setCompact:v=>{S.settings.compact=v==='1';for(const ws in S.overrides){const o=S.overrides[ws];if(o.compact===S.settings.compact)delete o.compact;if(!Object.keys(o).length)delete S.overrides[ws]}save();render()},
+  adjApply:()=>go(()=>{const a=ui.adj,o={};if(a.compact!=null)o.compact=a.compact;if(a.shift!=null)o.shift=a.shift;if(Object.keys(a.moves).length)o.moves=a.moves;if(Object.keys(o).length)S.overrides[a.ws]=o;else delete S.overrides[a.ws];save();ui.view=null;ui.tab='plan'}),
   dDist:v=>{ui.draft.distance=v;render()},
   dMode:v=>{ui.draft.mode=v;render()},
   goalSave:()=>{const d=ui.draft,e=targetErr(d),sec=parseT(d.target);if(e){d.err=e;return render()}const wk=parseFloat(String(d.weeklyKm).replace(',','.'));if(!(wk>=0&&wk<=250)){d.err='Enter your weekly km, e.g. 20';return render()}S.settings.weeklyKm=wk;
@@ -720,7 +819,7 @@ const A={
   cancelRedo:()=>go(()=>{ui.redo=false;ui.draft=null}),
   bestsSave:()=>{const rb=readBests(ui.draft.bests);if(rb.err){ui.draft.err=rb.err;return render()}go(()=>{S.bests=rb.bests;save();ui.view=ui.back||null;ui.back=null})},
   copyExp:()=>{const ta=document.getElementById('exp');const txt=ta.value;const ok=()=>{ui.msg='copied';render()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>{ta.select();try{document.execCommand('copy');ok()}catch(e){}});else{ta.select();try{document.execCommand('copy');ok()}catch(e){}}},
-  doImport:()=>{const txt=document.getElementById('imp').value;try{const d=JSON.parse(txt);if(!d||typeof d!=='object'||!Array.isArray(d.runs))throw 0;S=Object.assign(blank(),d);save();go(()=>{ui.view=null;ui.msg=null;ui.tab='today'})}catch(e){ui.msg='That doesn’t look like an export from this app.';render()}},
+  doImport:()=>{const txt=document.getElementById('imp').value;try{const d=JSON.parse(txt);if(!d||typeof d!=='object'||!Array.isArray(d.runs))throw 0;S=Object.assign(blank(),d);sanitize();save();go(()=>{ui.view=null;ui.msg=null;ui.tab='today'})}catch(e){ui.msg='That doesn’t look like an export from this app.';render()}},
   reset:()=>{if(ui.confirm!=='reset'){ui.confirm='reset';return render()}S=blank();save();ui.confirm=null;ui.view=null;ui.step=1;ui.draft=null;go(()=>{})},
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;e.preventDefault();const f=A[b.dataset.a];if(f)f(b.dataset.v,b)});
