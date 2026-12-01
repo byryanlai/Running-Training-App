@@ -4,6 +4,11 @@ Live app: https://byryanlai.github.io/Running-Training-App/ (hosted on GitHub Pa
 
 Version numbers: MAJOR.MINOR.PATCH. New features bump MINOR, fixes bump PATCH. The current version shows in Settings.
 
+## 1.4.1 — 1 Dec 2026
+- Logging intervals: the overall Time field is gone, because it mixed warm-up, reps and jogs. Enter the total distance (counts towards weekly km), the average time per rep, and effort. The pace box shows your rep pace.
+- Unscheduled interval runs let you pick the rep length (400m, 800m, 1000m or 1600m). Fartlek and pyramid sessions just need distance and effort.
+- Rep times now feed your predicted times (lightly), instead of the meaningless overall interval pace.
+
 ## 1.4.0 — 1 Dec 2026
 - Interval sessions vary: every other session is a benchmark (800s with a 2 min jog; 1000s for half and marathon goals), so you can compare like with like. In between, the app rotates 400s with a 200m jog, 1000s with a 400m jog, 1-minute fartlek (any route) and a pyramid (half and marathon: 1600s, 2-minute fartlek, 2000s). Each shows the time per rep and a warm-up and cool-down.
 - When you log a 400s, 800s, 1000s, 1600s or 2000s session, you can add your average rep time. The next session of that kind shows it, e.g. "Last 800m reps: 3:52 average".

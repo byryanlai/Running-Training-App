@@ -121,7 +121,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
 </div></nav>
 <script>
 /* ---------- storage ---------- */
-const KEY='runplan.v1',APP_VERSION='1.4.0',THEME_KEY='runplan.theme';
+const KEY='runplan.v1',APP_VERSION='1.4.1',THEME_KEY='runplan.theme';
 function blank(){return {settings:null,runs:[],history:[],bests:{},overrides:{}}}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return Object.assign(blank(),JSON.parse(t))}catch(e){}return blank()}
 let S=load();
@@ -231,6 +231,7 @@ function estimate(asOf){
   const add=(t5,w,date,tr)=>{const age=daysBetween(date,asOf);if(age<0||age>730)return;const ww=w*Math.pow(.5,age/120);if(tr){Wt+=ww;Xt+=ww*t5}else{W+=ww;X+=ww*t5}};
   for(const k in S.bests){const b=S.bests[k];if(b&&b.sec&&okPace(b.sec/DIST[k])){const d=b.date?(b.date.length===7?b.date+'-15':b.date):addDays(asOf,-200);add(riegel(b.sec/MARGIN[k],DIST[k],5),1,d)}}
   for(const r of S.runs){
+    if(r.type==='intervals'&&r.rep>0&&r.repm>0){const rp=r.rep/(r.repm/1000);if(r.date<=asOf&&okPace(rp))add(rp/(r.repf||1)*5,.1,r.date,true);continue}
     if(r.date>asOf||!(r.km>0)||!(r.sec>0)||!okPace(r.sec/r.km))continue;
     if(r.type==='race'){if(r.km>=3)add(riegel(r.sec/marginFor(r.km),r.km,5),1.2,r.date)}
     else if(r.effort>=5&&r.km>=3){const f=1+(10-r.effort)*.045;add(r.sec/r.km/f*5,r.type==='intervals'?.1:.25,r.date,true)}
@@ -378,12 +379,19 @@ const IV_LONG=[
 ];
 const fmLabel=fm=>fm.rep*1000+'m';
 function lastRep(k){let b=null;for(const r of S.runs)if(r.fmt===k&&r.rep>0&&(!b||r.date>b.date))b=r;return b}
-function repFmt(f){
+const REPM=[400,800,1000,1600];
+/* rep length to ask a time for: from the planned session, or chosen for other interval runs */
+function repSpec(f){
   if(!f||f.type!=='intervals')return null;
   const s=f.planned&&findSession(f.planned);
-  if(s&&s.type==='intervals'){const fm=intervalPlan(s,null).fm;return fm.rep?fm:null}
-  if(f.fmt){const fm=[...IV_SHORT,...IV_LONG].find(x=>x.k===f.fmt&&x.rep);return fm||null}
-  return null;
+  if(s&&s.type==='intervals'){const fm=intervalPlan(s,null).fm;return fm.rep?{k:fm.k,m:fm.rep*1000,f:fm.f,planned:true}:{timed:fm.k}}
+  const m=f.repm||(S.settings.goal.distance==='half'||S.settings.goal.distance==='marathon'?1000:800);
+  const fm=[...IV_SHORT,...IV_LONG].find(x=>x.rep*1000===m);
+  return {k:String(m),m,f:fm?fm.f:1};
+}
+function runLine(r){
+  if(r.type==='intervals'&&!(r.sec>0))return `${km1(r.km)} km${r.rep&&r.fmt?` · ${r.fmt}m reps ${fmtT(r.rep)} avg`:''}`;
+  return `${km1(r.km)} km in ${fmtT(r.sec)} (${fmtPace(r.sec/r.km)})${r.rep&&r.fmt?` · ${r.fmt}m reps ${fmtT(r.rep)} avg`:''}`;
 }
 const PYR=[[200,400,600,400,200],[400,800,1200,800,400],[400,800,1200,1600,1200,800,400]];
 function intervalPlan(s,p5){
@@ -461,7 +469,7 @@ const note=t=>`<div class="note">${ICON}<div>${t}</div></div>`;
 function newForm(planned){
   const t=today();let type='easy';
   if(planned){const s=findSession(planned);if(s){type=s.type==='trial'?'race':s.type}}
-  return {date:t,type,km:'',time:'',rep:'',effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
+  return {date:t,type,km:'',time:'',rep:'',repm:null,effort:null,notes:'',planned:planned||defaultPlanned(t),err:null};
 }
 function findSession(id){const P=computePlan();for(const w of P.weeks)for(const s of w.sessions)if(s.id===id)return s;return null}
 function sessionsOn(date){const P=computePlan(),ws=mondayOf(date),w=P.weeks.find(x=>x.ws===ws);return w?w.sessions.filter(s=>!s.dropped&&s.date===date&&!runFor(s)):[]}
@@ -486,7 +494,7 @@ function vToday(){
       const ex=sessExtra(s,p5),tp=s.type==='intervals'&&p5?intervalPlan(s,p5).pace:P1&&P1[0];
       h+=`<div class="card"><div class="row c"><div class="eyebrow acc">Today's session</div>${[1,3,5].includes(dow(t))?'<div class="small">Gym day</div>':''}</div><div class="stack s4"><div style="font-size:22px;font-weight:700">${sessTitle(s)}</div><div class="txt">${esc(detail(s,p5))}</div>${ex&&!r?`<div class="small">${esc(ex)}</div>`:''}</div>`;
       if(P1&&!r)h+=`<div class="grid3"><div><div class="small">${s.type==='intervals'||s.type==='tempo'?'Fast pace':'Target pace'}</div><div class="t1">${fmtPace(tp)}</div></div><div><div class="small">Est. time</div><div class="t1">${fmtT(estSec(s,p5))}</div></div><div><div class="small">Effort</div><div class="t1">${{easy:'3–4',long:'4–5',tempo:'7',intervals:'8',trial:'9–10',race:'10'}[s.type]}</div></div></div>`;
-      h+=r?`<div class="txt"><b>Done:</b> ${km1(r.km)} km in ${fmtT(r.sec)} (${fmtPace(r.sec/r.km)}), effort ${r.effort||'–'}</div>`:`<button class="btn" data-a="logSession" data-v="${s.id}">Log this run</button>`;
+      h+=r?`<div class="txt"><b>Done:</b> ${runLine(r)}, effort ${r.effort||'–'}</div>`:`<button class="btn" data-a="logSession" data-v="${s.id}">Log this run</button>`;
       h+='</div>';
     }
   }else{
@@ -529,10 +537,19 @@ function vLog(){
   if(ui.swap){const s=findSession(ui.swap.sid);if(s)h+=`<div class="note">${ICON}<div class="stack s8"><div>Replace ${DAYS[dow(s.date)]}’s ${TITLE[s.type].toLowerCase()} run with this one?</div><div class="grid2"><button class="btn sm" data-a="swapYes">Yes, replace</button><button class="btn sm ghost" data-a="swapNo">No, keep both</button></div></div></div>`}
   h+=`<label class="f">Date<input type="date" data-f="date" value="${f.date}" max="${today()}"></label>`;
   h+=`<div class="stack s8"><div class="sub">Type</div><div class="chips">${TYPES.map(t=>`<button class="chip ${f.type===t?'on':''}" data-a="fType" data-v="${t}">${TYPEL[t]}</button>`).join('')}</div></div>`;
-  h+=`<div class="grid2"><label class="f">Distance (km)<input class="lg" inputmode="decimal" data-f="km" value="${esc(f.km)}" placeholder="7.0"></label><label class="f">Time<input class="lg" inputmode="numeric" data-f="time" data-time="1" pattern="[0-9:]*" value="${esc(f.time)}" placeholder="mm:ss"></label></div>`;
-  h+=`<div class="soft" style="padding:12px 14px"><div class="row"><div class="sub" style="font-size:14px">Avg pace</div><div class="t1" id="pace">${livePace(f)}</div></div></div>`;
+  const iv=f.type==='intervals',sp=repSpec(f);
+  if(iv){
+    h+=`<label class="f">Total distance (km)<input class="lg" inputmode="decimal" data-f="km" value="${esc(f.km)}" placeholder="4.0"><span class="small">Including warm-up, cool-down and jogs. It counts towards your weekly km.</span></label>`;
+    if(sp&&sp.timed)h+=`<div class="soft" style="padding:10px 12px"><div class="small">${sp.timed==='pyramid'?'Pyramid reps are different lengths':'Fartlek reps are timed'}, so just log the distance and effort.</div></div>`;
+    else if(sp){
+      if(!sp.planned)h+=`<div class="stack s8"><div class="sub">Rep length</div><div class="chips">${REPM.map(m=>`<button class="chip ${sp.m===m?'on':''}" data-a="fRepm" data-v="${m}">${m}m</button>`).join('')}</div></div>`;
+      h+=`<div class="grid2"><label class="f">Avg time per ${sp.m}m rep<input class="lg" inputmode="numeric" data-f="rep" data-time="1" pattern="[0-9:]*" value="${esc(f.rep)}" placeholder="m:ss"></label><div class="soft" style="padding:12px 14px;align-self:end"><div class="sub" style="font-size:14px">Rep pace</div><div class="t1" id="pace">${livePace(f)}</div></div></div>`;
+    }
+  }else{
+    h+=`<div class="grid2"><label class="f">Distance (km)<input class="lg" inputmode="decimal" data-f="km" value="${esc(f.km)}" placeholder="7.0"></label><label class="f">Time<input class="lg" inputmode="numeric" data-f="time" data-time="1" pattern="[0-9:]*" value="${esc(f.time)}" placeholder="mm:ss"></label></div>`;
+    h+=`<div class="soft" style="padding:12px 14px"><div class="row"><div class="sub" style="font-size:14px">Avg pace</div><div class="t1" id="pace">${livePace(f)}</div></div></div>`;
+  }
   h+=`<div class="stack s8"><div class="row sub"><span>Effort</span><span>${f.effort?f.effort+' · '+effortLabel(f.effort):'1 easy · 10 max'}</span></div><div class="eff">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${f.effort===n?'on':''}" data-a="fEff" data-v="${n}" aria-label="Effort ${n}">${n}</button>`).join('')}</div></div>`;
-  {const fm=repFmt(f);if(fm)h+=`<label class="f">Average time per ${fmLabel(fm)} rep (optional)<input inputmode="numeric" data-f="rep" data-time="1" pattern="[0-9:]*" value="${esc(f.rep)}" placeholder="mm:ss"><span class="small">Saved so the app can compare your ${fmLabel(fm)} sessions over time.</span></label>`}
   h+=`<label class="f">Notes (optional)<input data-f="notes" value="${esc(f.notes)}" placeholder="e.g. legs heavy after gym"></label>`;
   h+=`<div class="card" style="gap:8px;padding:12px 14px"><div class="eyebrow">This run is</div><select data-f="planned"><option value="">Unscheduled</option>${opts.map(s=>`<option value="${s.id}" ${f.planned===s.id?'selected':''}>${fmtDate(s.date)} · ${sessTitle(s)}</option>`).join('')}</select><div class="small">Unscheduled runs still count towards your weekly km and fitness.</div></div>`;
   if(f.err)h+=`<div class="err">${f.err}</div>`;
@@ -541,13 +558,13 @@ function vLog(){
   const recent=[...S.runs].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,12);
   if(recent.length){
     h+=`<div class="stack s8"><h2>Recent runs</h2><div class="list">`;
-    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)} · ${fmtT(r.sec)} · ${fmtPace(r.sec/r.km)}${r.effort?' · effort '+r.effort:''}${r.rep&&r.fmt?' · '+r.fmt+'m reps '+fmtT(r.rep):''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
+    for(const r of recent){h+=`<div class="li"><div class="grow"><div class="t1">${TYPEL[r.type]} · ${km1(r.km)} km</div><div class="t2">${fmtDate(r.date)}${r.sec>0?' · '+fmtT(r.sec)+' · '+fmtPace(r.sec/r.km):''}${r.effort?' · effort '+r.effort:''}${r.rep&&r.fmt?' · '+r.fmt+'m reps '+fmtT(r.rep)+' avg':''}${r.planned?'':' · unscheduled'}${r.notes?' · '+esc(r.notes):''}</div></div><div style="display:flex;gap:14px"><button class="link" data-a="editRun" data-v="${r.id}">Edit</button><button class="link mut" data-a="delRun" data-v="${r.id}">${ui.confirm===r.id?'Confirm':'Delete'}</button></div></div>`}
     h+='</div></div>';
   }
   return h+'</div>';
 }
 const effortLabel=n=>n<=2?'Very easy':n<=4?'Easy':n<=6?'Steady':n<=8?'Hard but controlled':n===9?'Very hard':'Max';
-function livePace(f){const k=parseFloat(String(f.km).replace(',','.')),s=parseT(f.time);return k>0&&s?fmtPace(s/k):'—'}
+function livePace(f){if(f.type==='intervals'){const sp=repSpec(f),t=parseT(f.rep);return sp&&sp.m&&t?fmtPace(t/(sp.m/1000)):'—'}const k=parseFloat(String(f.km).replace(',','.')),s=parseT(f.time);return k>0&&s?fmtPace(s/k):'—'}
 
 function vProgress(){
   const st=S.settings,gk=st.goal.distance,dk=ui.progDist||gk,t=today(),P=computePlan(),cur=P.cur;
@@ -635,7 +652,7 @@ function sessList(w,p5,showDropped,adj){
   for(const s of w.sessions){
     if(s.dropped&&!showDropped)continue;
     const x=status(s),r=runFor(s);
-    let sub=x==='done'?`Done · ${km1(r.km)} km in ${fmtT(r.sec)}`:x==='missed'?'<span class="acc">Missed · not rescheduled</span>':x==='dropped'?'Dropped this week':esc(detail(s,p5));
+    let sub=x==='done'?`Done · ${runLine(r)}`:x==='missed'?'<span class="acc">Missed · not rescheduled</span>':x==='dropped'?'Dropped this week':esc(detail(s,p5));
     if(s.moved&&x!=='done'&&x!=='dropped')sub=`<span class="acc">Moved</span> · `+sub;
     const ttl=x==='missed'||x==='dropped'?`<span class="strike">${sessTitle(s)}</span>`:sessTitle(s);
     h+=`<div class="li ${x==='today'?'hl':''}"><div class="day" style="${x==='today'?'color:var(--ink);font-weight:600':''}">${DAYS[dow(s.date)]}</div><div class="grow"><div class="t1">${ttl}</div><div class="t2">${sub}</div></div>`;
@@ -770,27 +787,29 @@ const A={
   logNew:()=>go(()=>{ui.tab='log';ui.form=newForm();ui.form.planned=null;ui.swap=null;ui.msg=null}),
   fType:v=>{ui.form.type=v;render()},
   fEff:v=>{ui.form.effort=+v;render()},
+  fRepm:v=>{ui.form.repm=+v;render()},
   saveRun:()=>{
     const f=ui.form,km=parseFloat(String(f.km).replace(',','.')),sec=parseT(f.time);
     if(!f.date||f.date>today()){f.err='Pick a date up to today.';return render()}
     if(!(km>0)||km>200){f.err='Enter the distance in km, e.g. 7.0';return render()}
-    if(!sec){f.err='Enter the time as mm:ss or h:mm:ss';return render()}
-    if(!okPace(sec/km)){f.err=`${km1(km)} km in ${fmtT(sec)} is ${fmtPace(sec/km)}, which looks wrong. Check the distance and time.`;return render()}
-    const fm=repFmt(f);let rep=null;
-    if(fm&&String(f.rep||'').trim()){rep=parseT(f.rep);if(!rep||rep/fm.rep<PACE_MIN||rep/fm.rep>540){f.err=`Check the rep time: ${fmLabel(fm)} in ${rep?fmtT(rep):f.rep} doesn’t look right.`;return render()}}
-    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};if(rep){r.rep=rep;r.fmt=fm.k}
+    const iv=f.type==='intervals';
+    if(!iv&&!sec){f.err='Enter the time as mm:ss or h:mm:ss';return render()}
+    if(!iv&&!okPace(sec/km)){f.err=`${km1(km)} km in ${fmtT(sec)} is ${fmtPace(sec/km)}, which looks wrong. Check the distance and time.`;return render()}
+    const sp=repSpec(f);let rep=null;
+    if(sp&&sp.m&&String(f.rep||'').trim()){rep=parseT(f.rep);if(!rep||rep/(sp.m/1000)<PACE_MIN||rep/(sp.m/1000)>540){f.err=`Check the rep time: ${sp.m}m in ${rep?fmtT(rep):f.rep} doesn’t look right. Enter it as m:ss.`;return render()}}
+    const r={id:f.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)),date:f.date,type:f.type,km,sec:iv?null:sec,effort:f.effort,notes:f.notes.trim(),planned:f.planned||null};if(rep){r.rep=rep;r.fmt=sp.k;r.repm=sp.m;r.repf=sp.f}
     if(f.editing){const i=S.runs.findIndex(x=>x.id===f.editing);if(i>=0)S.runs[i]=r;else S.runs.push(r)}else S.runs.push(r);
     ui.swap=null;
     if(!r.planned&&!f.editing){
       const P=computePlan(),w=P.weeks.find(x=>x.ws===mondayOf(r.date));
       if(w){const c=w.sessions.find(s=>!s.dropped&&!runFor(s)&&s.date>=r.date&&(s.type===r.type||(r.type==='race'&&s.type==='trial'))&&Math.abs(s.km-km)/s.km<=.35);if(c)ui.swap={rid:r.id,sid:c.id}}
     }
-    save();ui.msg=`${f.editing?'Updated':'Saved'}: ${TYPEL[r.type]} · ${km1(km)} km in ${fmtT(sec)} (${fmtPace(sec/km)}).`;
+    save();ui.msg=`${f.editing?'Updated':'Saved'}: ${TYPEL[r.type]} · ${runLine(r)}.`;
     ui.form=newForm();go(()=>{});
   },
   swapYes:()=>go(()=>{const r=S.runs.find(x=>x.id===ui.swap.rid);if(r){r.planned=ui.swap.sid;save()}ui.swap=null;ui.msg='Done. That session now counts as completed.'}),
   swapNo:()=>go(()=>{ui.swap=null}),
-  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:fmtT(r.sec),effort:r.effort||null,notes:r.notes||'',rep:r.rep?fmtT(r.rep):'',fmt:r.fmt||null,planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
+  editRun:v=>{const r=S.runs.find(x=>x.id===v);if(!r)return;go(()=>{ui.form={date:r.date,type:r.type,km:String(r.km),time:r.sec>0?fmtT(r.sec):'',effort:r.effort||null,notes:r.notes||'',rep:r.rep?fmtT(r.rep):'',repm:r.repm||(r.fmt&&+r.fmt)||null,planned:r.planned,err:null,editing:r.id};ui.msg=null;ui.swap=null;ui.confirm=null})},
   cancelEdit:()=>go(()=>{ui.form=newForm();ui.msg=null}),
   delRun:v=>{if(ui.confirm!==v){ui.confirm=v;return render()}S.runs=S.runs.filter(r=>r.id!==v);ui.confirm=null;save();render()},
   pDist:v=>{ui.progDist=v;render()},
@@ -826,7 +845,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.time){const v=el.value;if(!v.includes(':')||/^\d*:?\d*:?\d*$/.test(v)){const f=fmtDigits(v);if(f!==v)el.value=f}}
-  if(el.dataset.f&&ui.form){ui.form[el.dataset.f]=el.value;if(el.dataset.f==='km'||el.dataset.f==='time'){const p=document.getElementById('pace');if(p)p.textContent=livePace(ui.form)}}
+  if(el.dataset.f&&ui.form){ui.form[el.dataset.f]=el.value;if(el.dataset.f==='km'||el.dataset.f==='time'||el.dataset.f==='rep'){const p=document.getElementById('pace');if(p)p.textContent=livePace(ui.form)}}
   if(el.dataset.d&&ui.draft)ui.draft[el.dataset.d]=el.value;
   if(el.dataset.w&&ui.draft){const [i,k]=el.dataset.w.split('|');ui.draft.weeks[+i][k]=el.value}
   if(el.dataset.b&&ui.draft){const [k,f]=el.dataset.b.split('|');ui.draft.bests[k][f]=el.value}
