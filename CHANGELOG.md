@@ -4,6 +4,10 @@ Live app: https://byryanlai.github.io/Running-Training-App/ (hosted on GitHub Pa
 
 Version numbers: MAJOR.MINOR.PATCH. New features bump MINOR, fixes bump PATCH. The current version shows in Settings.
 
+## 1.4.2 — 3 Dec 2026
+- Log screen shows this week's progress at the top: km so far, a progress bar and a dot for each day.
+- Saving a run is animated: the Save button turns orange, this week's bar fills up, the run's day pops, then the form clears. Shorter and without movement if your phone has Reduce Motion on.
+
 ## 1.4.1 — 1 Dec 2026
 - Logging intervals: the overall Time field is gone, because it mixed warm-up, reps and jogs. Enter the total distance (counts towards weekly km), the average time per rep, and effort. The pace box shows your rep pace.
 - Unscheduled interval runs let you pick the rep length (400m, 800m, 1000m or 1600m). Fartlek and pyramid sessions just need distance and effort.
